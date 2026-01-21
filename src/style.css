@@ -328,7 +328,8 @@ footer {
   font-weight: bold;
 }
 
-.stepper-input-wrapper + .range-input-wrapper {
+.stepper-input-wrapper + .range-input-wrapper,
+.toggle-input-wrapper + .range-input-wrapper {
   padding-top: 2em;
 }
 
@@ -366,6 +367,61 @@ footer {
 
 .stepper-input-wrapper button:active svg {
   stroke-width: 0.2em;
+}
+
+/* Toggle */
+
+.toggle-input-wrapper {
+  display: flex;
+  gap: 1em;
+  align-items: center;
+}
+
+.toggle-input-wrapper label {
+  min-width: 3em;
+}
+
+.toggle-input-wrapper input[type="checkbox"] {
+  --toggle-width: 3em;
+  --toggle-height: 1.5em;
+  --toggle-thumb-size: calc(var(--toggle-height) - 0.4em);
+
+  appearance: none;
+  -webkit-appearance: none;
+  width: var(--toggle-width);
+  height: var(--toggle-height);
+  background-color: white;
+  border: 2px solid black;
+  border-radius: var(--toggle-height);
+  cursor: pointer;
+  position: relative;
+  transition: background-color 0.2s;
+}
+
+.toggle-input-wrapper input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0.2em;
+  transform: translateY(-50%);
+  width: var(--toggle-thumb-size);
+  height: var(--toggle-thumb-size);
+  background-color: black;
+  border-radius: 50%;
+  transition: left 0.2s;
+}
+
+.toggle-input-wrapper input[type="checkbox"]:checked {
+  background-color: black;
+}
+
+.toggle-input-wrapper input[type="checkbox"]:checked::before {
+  left: calc(var(--toggle-width) - var(--toggle-thumb-size) - 0.2em - 4px);
+  background-color: white;
+}
+
+.range-input-wrapper + .toggle-input-wrapper {
+  padding-top: 2em;
 }
 
 /* Download */

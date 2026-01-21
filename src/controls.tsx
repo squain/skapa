@@ -59,3 +59,24 @@ export const stepper = (
     <button id={`${id}-plus`} innerHTML={plusIcon}></button>
   </div>
 );
+
+export const toggle = (
+  id: string,
+  opts: { label: string; title?: string },
+): {
+  wrapper: HTMLElement;
+  input: HTMLInputElement;
+} => {
+  const input = (
+    <input type="checkbox" id={id} name={id} />
+  ) as HTMLInputElement;
+
+  const wrapper = (
+    <div className="toggle-input-wrapper" title={opts.title ?? ""}>
+      <label htmlFor={id}>{opts.label}</label>
+      {input}
+    </div>
+  );
+
+  return { wrapper, input };
+};

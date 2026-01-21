@@ -121,18 +121,51 @@ export async function base(
   radius: number,
   wall: number,
   bottom: number,
+  lipOnly: boolean = false,
 ): Promise<Manifold> {
   const innerRadius = Math.max(0, radius - wall);
   const outer = (await roundedRectangle([width, depth], radius)).extrude(
     height,
   );
-  const innerNeg = (
-    await roundedRectangle([width - 2 * wall, depth - 2 * wall], innerRadius)
-  )
-    .extrude(height - bottom)
-    .translate([0, 0, bottom]);
 
-  return outer.subtract(innerNeg);
+  if (lipOnly) {
+    // Lip mode: hollow all the way through with an inward lip at the bottom
+    const lipHeight = bottom;
+    const lipWidth = wall; // Lip extends inward same as wall thickness
+
+    // Inner cavity goes all the way through
+    const innerNeg = (
+      await roundedRectangle([width - 2 * wall, depth - 2 * wall], innerRadius)
+    ).extrude(height);
+
+    // The lip is a frame at the bottom - outer matches inner wall, inner is reduced by lip width
+    const lipOuterRadius = innerRadius;
+    const lipInnerRadius = Math.max(0, innerRadius - lipWidth);
+    const lipOuter = (
+      await roundedRectangle(
+        [width - 2 * wall, depth - 2 * wall],
+        lipOuterRadius,
+      )
+    ).extrude(lipHeight);
+    const lipInner = (
+      await roundedRectangle(
+        [width - 2 * wall - 2 * lipWidth, depth - 2 * wall - 2 * lipWidth],
+        lipInnerRadius,
+      )
+    ).extrude(lipHeight);
+    const lip = lipOuter.subtract(lipInner);
+
+    return outer.subtract(innerNeg).add(lip);
+  } else {
+    // Solid bottom mode
+    const innerNeg = (
+      await roundedRectangle([width - 2 * wall, depth - 2 * wall], innerRadius)
+    )
+      .extrude(height - bottom)
+      .translate([0, 0, bottom]);
+
+    return outer.subtract(innerNeg);
+  }
 }
 
 // The box (with clips), with origin where clips meet the box
@@ -143,6 +176,7 @@ export async function box(
   radius: number,
   wall: number,
   bottom: number,
+  lipOnly: boolean = false,
 ): Promise<Manifold> {
   const padding = 5; /* mm */
   const W = width - 2 * radius - 2 * padding; // Working area
@@ -157,7 +191,7 @@ export async function box(
   const gh = 40;
   const NV = Math.floor(H / gh + 1);
 
-  let res = await base(height, width, depth, radius, wall, bottom);
+  let res = await base(height, width, depth, radius, wall, bottom, lipOnly);
 
   for (let i = 0; i < N; i++) {
     for (let j = 0; j < NV; j++) {

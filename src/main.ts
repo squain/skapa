@@ -10,7 +10,7 @@ import { Animate, immediate } from "./animate";
 
 import { Dyn } from "twrl";
 
-import { rangeControl, stepper } from "./controls";
+import { rangeControl, stepper, toggle } from "./controls";
 
 /// CONSTANTS
 
@@ -64,6 +64,8 @@ const modelDimensions = {
   bottom: new Dyn(START_BOTTOM),
 };
 
+const lipOnly = new Dyn(false);
+
 const innerWidth = Dyn.sequence([
   modelDimensions.wall,
   modelDimensions.width,
@@ -110,8 +112,9 @@ async function reloadModel(
   radius: number,
   wall: number,
   bottom: number,
+  useLipOnly: boolean,
 ) {
-  const model = await box(height, width, depth, radius, wall, bottom);
+  const model = await box(height, width, depth, radius, wall, bottom, useLipOnly);
   const geometry = mesh2geometry(model);
   geometry.computeVertexNormals(); // Make sure the geometry has normals
   mesh.geometry = geometry;
@@ -126,9 +129,10 @@ Dyn.sequence([
   modelDimensions.radius,
   modelDimensions.wall,
   modelDimensions.bottom,
-] as const).addListener(([h, w, d, r, wa, bo]) => {
-  const filename = `skapa-${w}-${d}-${h}.3mf`;
-  tmfLoader.load(box(h, w, d, r, wa, bo), filename);
+  lipOnly,
+] as const).addListener(([h, w, d, r, wa, bo, lip]) => {
+  const filename = `skapa-${w}-${d}-${h}${lip ? "-lip" : ""}.3mf`;
+  tmfLoader.load(box(h, w, d, r, wa, bo, lip), filename);
 });
 
 /// RENDER
@@ -202,6 +206,11 @@ DIMENSIONS.forEach((dim) =>
   }),
 );
 
+// When lipOnly changes, trigger model reload
+lipOnly.addListener(() => {
+  reloadModelNeeded = true;
+});
+
 /// DOM
 
 // Download button
@@ -233,6 +242,20 @@ const depthControl = rangeControl("depth", {
   sliderMax: "100",
 });
 controls.append(depthControl.wrapper);
+
+const lipOnlyControl = toggle("lipOnly", {
+  label: "Lip only",
+  title: "Replace solid bottom with an inward lip, leaving the rest open",
+});
+controls.append(lipOnlyControl.wrapper);
+
+// Wire up lipOnly toggle
+lipOnlyControl.input.addEventListener("change", () => {
+  lipOnly.send(lipOnlyControl.input.checked);
+});
+lipOnly.addListener((val) => {
+  lipOnlyControl.input.checked = val;
+});
 
 // The dimension inputs
 const inputs = {
@@ -511,6 +534,7 @@ function loop(nowMillis: DOMHighResTimeStamp) {
       animations["radius"].current,
       animations["wall"].current,
       animations["bottom"].current,
+      lipOnly.latest,
     ).then(() => {
       modelLoadStarted = undefined;
       centerCameraNeeded = true;
